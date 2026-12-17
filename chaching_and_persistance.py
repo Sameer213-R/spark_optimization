@@ -1,6 +1,8 @@
 from pyspark.sql import SparkSession
 import time 
 from pyspark.sql.functions import *
+from pyspark.storagelevel import StorageLevel  # this lib need to import to define the cache 
+# memory and disk 
 
 spark = SparkSession.builder.appName("MyApp").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
@@ -22,12 +24,18 @@ df_payment = spark.createDataFrame(
         (4,'US',400)
     ],['id','code','amount']
 
-)
+).cache()
+# Other option are - 
+# df.persist(StroageLevel.MEMORY_only) # MEMORY_ONLY AND DISK_ONLY
+# to remove the cache use 
+df.unpersist()
 
-df_country = spark.createDataFrame(
-    [
-        ('US','united state'),
-        ('IN','india'),
-        ('UK','united kingdom')
-    ],['code','country_name']
-)
+df_data_filter = df_payment.filter(col('code')=='US')
+
+df_data_filter_id = df_payment.filter(
+    (col("id") >= 3) & (col("code").isin(["US", "UK"]))
+).show()
+
+time.sleep(180)
+spark.stop()
+
